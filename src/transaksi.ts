@@ -1,4 +1,3 @@
-
 import { OrderItem, Transaction } from "./models";
 import { cariMenuById } from "./menu";
 
@@ -14,7 +13,7 @@ function generateIdTransaksi(): string {
   while (sudahAda) {
     idBaru = `TRX-${String(nomorUrut).padStart(3, "0")}`;
     nomorUrut++;
-    sudahAda = daftarTransaksi.some((trx) => trx.idTransaksi === idBaru);
+    sudahAda = daftarTransaksi.some((trx) => trx.id === idBaru);
   }
 
   return idBaru;
@@ -35,8 +34,8 @@ export function buatTransaksi(
     }
     items.push({
       menuId: menu.id,
-      namaMenu: menu.nama,
-      hargaSatuan: menu.harga,
+      nama: menu.nama,
+      harga: menu.harga,
       qty: p.qty,
       subtotal: menu.harga * p.qty,
     });
@@ -49,8 +48,8 @@ export function buatTransaksi(
   }
 
   const transaksiBaru: Transaction = {
-    idTransaksi: generateIdTransaksi(),
-    waktu: new Date().toLocaleString("id-ID"),
+    id: generateIdTransaksi(),
+    tanggal: new Date().toLocaleString("id-ID"),
     items,
     totalHarga,
     uangBayar,
@@ -59,7 +58,7 @@ export function buatTransaksi(
   };
 
   daftarTransaksi.push(transaksiBaru);
-  console.log(`Transaksi ${transaksiBaru.idTransaksi} berhasil disimpan.`);
+  console.log(`Transaksi ${transaksiBaru.id} berhasil disimpan.`);
   return transaksiBaru;
 }
 
@@ -72,10 +71,10 @@ export function lihatSemuaTransaksi(): void {
   }
   daftarTransaksi.forEach((trx) => {
     console.log(
-      `[${trx.idTransaksi}] ${trx.waktu} | Total: Rp${trx.totalHarga} | Bayar: Rp${trx.uangBayar} | Kembali: Rp${trx.kembalian} | Status: ${trx.status}`
+      `[${trx.id}] ${trx.tanggal} | Total: Rp${trx.totalHarga} | Bayar: Rp${trx.uangBayar} | Kembali: Rp${trx.kembalian} | Status: ${trx.status}`
     );
     trx.items.forEach((item) => {
-      console.log(`   - ${item.namaMenu} x${item.qty} = Rp${item.subtotal}`);
+      console.log(`   - ${item.nama} x${item.qty} = Rp${item.subtotal}`);
     });
   });
 }
@@ -86,14 +85,14 @@ export function updateJumlahItem(
   menuId: string,
   qtyBaru: number
 ): boolean {
-  const trx = daftarTransaksi.find((t) => t.idTransaksi === idTransaksi);
-  if (!trx || trx.status === "Dibatalkan" || qtyBaru <= 0) return false;
+  const trx = daftarTransaksi.find((t) => t.id === idTransaksi);
+  if (!trx || qtyBaru <= 0) return false;
 
   const item = trx.items.find((i) => i.menuId.toUpperCase() === menuId.toUpperCase());
   if (!item) return false;
 
   item.qty = qtyBaru;
-  item.subtotal = item.hargaSatuan * qtyBaru;
+  item.subtotal = item.harga * qtyBaru;
   trx.totalHarga = trx.items.reduce((sum, i) => sum + i.subtotal, 0);
   trx.kembalian = trx.uangBayar - trx.totalHarga;
   console.log(`Transaksi ${idTransaksi} berhasil diperbarui.`);
@@ -102,7 +101,7 @@ export function updateJumlahItem(
 
 // DELETE: Hapus transaksi berdasarkan ID
 export function hapusTransaksi(idTransaksi: string): boolean {
-  const index = daftarTransaksi.findIndex((t) => t.idTransaksi === idTransaksi);
+  const index = daftarTransaksi.findIndex((t) => t.id === idTransaksi);
   if (index === -1) {
     console.log(`Transaksi ${idTransaksi} tidak ditemukan.`);
     return false;
