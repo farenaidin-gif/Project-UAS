@@ -1,150 +1,113 @@
-// Mengimpor struktur data transaksi dan fungsi pencarian menu
+
 import { OrderItem, Transaction } from "./models";
 import { cariMenuById } from "./menu";
 
-// Array utama di memori untuk menampung seluruh riwayat transaksi
-export let daftarTransaksi: Transaction[] = [];
-
-// Variabel penghitung urutan nomor transaksi otomatis
+const daftarTransaksi: Transaction[] = [];
 let nomorUrut = 1;
 
-// Fungsi bantu untuk membuat format ID transaksi unik (contoh: TRX-001)
+// Fungsi bantu untuk membuat format ID transaksi unik dan mencegah duplikasi ID
 function generateIdTransaksi(): string {
-  const id = `TRX-${String(nomorUrut).padStart(3, "0")}`;
-  nomorUrut++; // Menambah nilai urutan untuk transaksi berikutnya
-  return id;
+  let idBaru = "";
+  let sudahAda = true;
+
+  // Perulangan memastikan ID yang dihasilkan belum pernah dipakai di daftarTransaksi
+  while (sudahAda) {
+    idBaru = `TRX-${String(nomorUrut).padStart(3, "0")}`;
+    nomorUrut++;
+    sudahAda = daftarTransaksi.some((trx) => trx.idTransaksi === idBaru);
+  }
+
+  return idBaru;
 }
 
-// CREATE: Membuat transaksi baru, menghitung total & kembalian, lalu menyimpan ke array
+// CREATE: Buat transaksi baru dan hitung pembayaran
 export function buatTransaksi(
   pesananInput: { menuId: string; qty: number }[],
   uangBayar: number
 ): Transaction | null {
-  const itemsValid: OrderItem[] = [];
-  let totalHarga = 0;
+  const items: OrderItem[] = [];
 
-  // Memeriksa setiap item pesanan dan menghitung subtotal masing-masing
-  for (const item of pesananInput) {
-    const menu = cariMenuById(item.menuId);
-    if (!menu) {
-      console.log(`Menu dengan ID '${item.menuId}' tidak ditemukan.`);
-      continue;
+  for (const p of pesananInput) {
+    const menu = cariMenuById(p.menuId);
+    if (!menu || p.qty <= 0) {
+      console.log(`Menu ${p.menuId} tidak valid atau jumlah porsi salah.`);
+      return null;
     }
-    if (item.qty <= 0) {
-      console.log(`Jumlah pesanan untuk ${menu.nama} harus lebih dari 0.`);
-      continue;
-    }
-
-    const subtotal = menu.harga * item.qty;
-    totalHarga += subtotal; // Menggunakan operator compound (+=) untuk akumulasi total
-
-    itemsValid.push({
+    items.push({
       menuId: menu.id,
-      nama: menu.nama,
-      harga: menu.harga,
-      qty: item.qty,
-      subtotal,
+      namaMenu: menu.nama,
+      hargaSatuan: menu.harga,
+      qty: p.qty,
+      subtotal: menu.harga * p.qty,
     });
   }
 
-  // Validasi jika tidak ada satu pun item valid yang dipesan
-  if (itemsValid.length === 0) {
-    console.log("Transaksi dibatalkan: tidak ada item valid.");
-    return null;
-  }
-
-  // Validasi kecukupan uang pembayaran dari pembeli
+  const totalHarga = items.reduce((sum, item) => sum + item.subtotal, 0);
   if (uangBayar < totalHarga) {
     console.log(`Pembayaran kurang! Total: Rp${totalHarga}, Dibayar: Rp${uangBayar}`);
     return null;
   }
 
-  // Menghitung uang kembalian dan menyusun objek transaksi baru
-  const kembalian = uangBayar - totalHarga;
   const transaksiBaru: Transaction = {
-    id: generateIdTransaksi(),
-    tanggal: new Date().toLocaleString("id-ID"),
-    items: itemsValid,
+    idTransaksi: generateIdTransaksi(),
+    waktu: new Date().toLocaleString("id-ID"),
+    items,
     totalHarga,
     uangBayar,
-    kembalian,
+    kembalian: uangBayar - totalHarga,
     status: "Lunas",
   };
 
-  // Menyimpan objek transaksi baru ke dalam array daftarTransaksi
   daftarTransaksi.push(transaksiBaru);
-  console.log(`Transaksi ${transaksiBaru.id} berhasil disimpan.`);
+  console.log(`Transaksi ${transaksiBaru.idTransaksi} berhasil disimpan.`);
   return transaksiBaru;
 }
 
-// READ: Menampilkan seluruh riwayat transaksi beserta rincian itemnya
+// READ: Tampilkan semua riwayat transaksi dan rincian item
 export function lihatSemuaTransaksi(): void {
   console.log("\n=== RIWAYAT TRANSAKSI KANTIN ===");
   if (daftarTransaksi.length === 0) {
     console.log("Belum ada transaksi.");
     return;
   }
-
-  // Melakukan perulangan pada setiap transaksi untuk ditampilkan ke terminal
   daftarTransaksi.forEach((trx) => {
     console.log(
-      `[${trx.id}] ${trx.tanggal} | Total: Rp${trx.totalHarga} | Bayar: Rp${trx.uangBayar} | Kembalian: Rp${trx.kembalian} | Status: ${trx.status}`
+      `[${trx.idTransaksi}] ${trx.waktu} | Total: Rp${trx.totalHarga} | Bayar: Rp${trx.uangBayar} | Kembali: Rp${trx.kembalian} | Status: ${trx.status}`
     );
     trx.items.forEach((item) => {
-      console.log(`   - ${item.nama} x${item.qty} = Rp${item.subtotal}`);
+      console.log(`   - ${item.namaMenu} x${item.qty} = Rp${item.subtotal}`);
     });
   });
 }
 
-// UPDATE: Mengubah jumlah porsi suatu item pada transaksi tertentu dan menghitung ulang totalnya
+// UPDATE: Ubah jumlah porsi pada transaksi yang sudah ada
 export function updateJumlahItem(
-  transaksiId: string,
+  idTransaksi: string,
   menuId: string,
   qtyBaru: number
 ): boolean {
-  const trx = daftarTransaksi.find(
-    (t) => t.id.toUpperCase() === transaksiId.toUpperCase()
-  );
-  if (!trx) {
-    console.log(`Transaksi ${transaksiId} tidak ditemukan.`);
-    return false;
-  }
+  const trx = daftarTransaksi.find((t) => t.idTransaksi === idTransaksi);
+  if (!trx || trx.status === "Dibatalkan" || qtyBaru <= 0) return false;
 
-  const item = trx.items.find(
-    (i) => i.menuId.toUpperCase() === menuId.toUpperCase()
-  );
-  if (!item) {
-    console.log(`Menu ${menuId} tidak ada di transaksi ${transaksiId}.`);
-    return false;
-  }
+  const item = trx.items.find((i) => i.menuId.toUpperCase() === menuId.toUpperCase());
+  if (!item) return false;
 
-  if (qtyBaru <= 0) {
-    console.log("Jumlah baru harus lebih dari 0.");
-    return false;
-  }
-
-  // Memperbarui jumlah porsi, subtotal item, total harga, dan uang kembalian
   item.qty = qtyBaru;
-  item.subtotal = item.harga * qtyBaru;
+  item.subtotal = item.hargaSatuan * qtyBaru;
   trx.totalHarga = trx.items.reduce((sum, i) => sum + i.subtotal, 0);
   trx.kembalian = trx.uangBayar - trx.totalHarga;
-
-  console.log(`Item ${item.nama} pada ${trx.id} berhasil diubah menjadi ${qtyBaru} porsi.`);
+  console.log(`Transaksi ${idTransaksi} berhasil diperbarui.`);
   return true;
 }
 
-// DELETE: Menghapus data transaksi dari array berdasarkan ID transaksi
-export function hapusTransaksi(transaksiId: string): boolean {
-  const index = daftarTransaksi.findIndex(
-    (t) => t.id.toUpperCase() === transaksiId.toUpperCase()
-  );
+// DELETE: Hapus transaksi berdasarkan ID
+export function hapusTransaksi(idTransaksi: string): boolean {
+  const index = daftarTransaksi.findIndex((t) => t.idTransaksi === idTransaksi);
   if (index === -1) {
-    console.log(`Transaksi ${transaksiId} tidak ditemukan.`);
+    console.log(`Transaksi ${idTransaksi} tidak ditemukan.`);
     return false;
   }
-
-  // Menghapus 1 elemen transaksi pada posisi index menggunakan splice
   daftarTransaksi.splice(index, 1);
-  console.log(`Transaksi ${transaksiId} berhasil dihapus.`);
+  console.log(`Transaksi ${idTransaksi} berhasil dihapus.`);
   return true;
 }
