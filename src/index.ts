@@ -82,32 +82,28 @@ async function jalankanAplikasi() {
         lihatSemuaTransaksi();
         break;
       }
-      case "4": {
-        // Menampilkan daftar transaksi lalu meminta data pembaruan jumlah porsi
-        lihatSemuaTransaksi();
-        const idTrx = (await rl.question("Masukkan ID Transaksi (contoh: TRX-001): ")).trim().toUpperCase();
-        const menuId = (await rl.question("Masukkan ID Menu yang ingin diubah: ")).trim();
-        const qtyBaruStr = (await rl.question("Masukkan jumlah porsi baru: ")).trim();
-        const qtyBaru = parseInt(qtyBaruStr, 10);
+case "4": {
+  const idTrx = await rl.question("Masukkan ID Transaksi (contoh: TRX-001): ");
+  const idMenu = await rl.question("Masukkan ID Menu yang ingin diubah (contoh: M01): ");
+  const qtyBaru = Number(await rl.question("Masukkan jumlah porsi baru: "));
 
-        // Validasi jumlah porsi baru sebelum memanggil fungsi update
-        if (isNaN(qtyBaru) || qtyBaru <= 0) {
-          console.log("Jumlah baru tidak valid.");
-        } else {
-          const berhasil = updateJumlahItem(idTrx, menuId, qtyBaru);
-          if (!berhasil) {
-            console.log("Gagal memperbarui transaksi. Pastikan ID Transaksi dan ID Menu benar.");
-          }
-        }
-        break;
-      }
-      case "5": {
-        // Menampilkan daftar transaksi lalu menghapus transaksi berdasarkan ID
-        lihatSemuaTransaksi();
-        const idTrx = (await rl.question("Masukkan ID Transaksi yang akan dihapus (contoh: TRX-001): ")).trim().toUpperCase();
-        hapusTransaksi(idTrx);
-        break;
-      }
+  if (isNaN(qtyBaru) || qtyBaru <= 0) {
+    console.log("Jumlah porsi baru harus angka lebih dari 0.");
+    break;
+  }
+
+  const berhasil = updateJumlahItem(idTrx, idMenu, qtyBaru);
+  if (!berhasil) {
+    console.log("Proses update dibatalkan. Pastikan ID Transaksi, ID Menu, dan saldo bayar valid.");
+  }
+  break;
+}
+
+case "5": {
+  const idHapus = await rl.question("Masukkan ID Transaksi yang ingin dihapus (contoh: TRX-001): ");
+  hapusTransaksi(idHapus);
+  break;
+}
       case "0": {
         // Menghentikan perulangan menu dan menutup aplikasi
         console.log("Terima kasih telah menggunakan Sistem Kasir Kantin!");
