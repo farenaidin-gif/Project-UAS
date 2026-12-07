@@ -20,3 +20,21 @@ export function tampilkanMenu(): void {
 export function cariMenuById(id: string): MenuItem | undefined {
   return daftarMenu.find((item) => item.id.toUpperCase() === id.toUpperCase());
 }
+// SEARCH + FILTER: Cari menu berdasarkan kata kunci nama & filter kategori
+export function cariMenuDenganFilter(
+  kataKunci: string,
+  kategoriFilter: string
+): MenuItem[] {
+  const keyword = kataKunci.trim().toLowerCase();
+  const kategori = kategoriFilter.trim().toLowerCase();
+
+  return daftarMenu.filter((item) => {
+    const cocokNama =
+      keyword === "" || item.nama.toLowerCase().includes(keyword);
+    const cocokKategori =
+      kategori === "" ||
+      kategori === "semua" ||
+      item.kategori.toLowerCase() === kategori;
+    return cocokNama && cocokKategori;
+  });
+}
