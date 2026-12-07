@@ -172,3 +172,22 @@ export function hapusTransaksi(idTransaksi: string): boolean {
   console.log(`Transaksi ${idTerhapus} berhasil dihapus.`);
   return true;
 }
+// SEARCH + FILTER: Cari transaksi berdasarkan kata kunci (ID / nama item) & filter minimal total
+export function cariTransaksiDenganFilter(
+  kataKunci: string,
+  minimalTotal: number
+): Transaction[] {
+  const keyword = kataKunci.trim().toLowerCase();
+  const minBelanja = isNaN(minimalTotal) || minimalTotal < 0 ? 0 : minimalTotal;
+
+  return daftarTransaksi.filter((trx) => {
+    const cocokId = trx.id.toLowerCase().includes(keyword);
+    const cocokItem = trx.items.some((item) =>
+      item.nama.toLowerCase().includes(keyword)
+    );
+    const cocokKeyword = keyword === "" || cocokId || cocokItem;
+    const cocokTotal = trx.totalHarga >= minBelanja;
+
+    return cocokKeyword && cocokTotal;
+  });
+}
